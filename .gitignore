@@ -1,0 +1,27 @@
+# Made by running, testing or building
+__pycache__/
+.pytest_cache/
+bin/
+obj/
+.vs/
+/dist/
+/mod/run/
+/mod/results/
+/mod/staging/
+*.log
+*.jsonl
+
+# This PC's settings
+/mod/server.txt
+/mod/nickname.txt
+/mod/python/
+server-trains.json
+server-switches.json
+.env*
+
+# Built or downloaded parts, see docs/building.md
+*.dll
+*.exe
+*.zip
+*.gz
+/mod/vendor/ue4ss/UE4SS_SDK_Backends/

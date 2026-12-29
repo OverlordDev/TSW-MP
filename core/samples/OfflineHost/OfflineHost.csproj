@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TswMp.Core/TswMp.Core.csproj" />
+    <ProjectReference Include="../../samples/SpeedWatch/SpeedWatch.csproj" />
+  </ItemGroup>
+</Project>
