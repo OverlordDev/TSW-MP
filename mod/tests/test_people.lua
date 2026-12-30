@@ -170,6 +170,7 @@ assert(body.SkeletalMeshComponent.plays == 1)
 -- and what is told about me: ground, feet, look
 local w = mine()
 assert(#w == 15 and w[2] == "-" and w[15] == "end" and w[11] == "0" and w[13] == "CH_M_White02" and w[14] == "Male_Hair_LowPonytail")
+assert(people.onboard() == nil)
 near(tonumber(w[7]), ORIGIN.X + 100) near(tonumber(w[9]), 100) near(tonumber(w[10]), 56)
 
 -- walking: moves smoothly, all parts walk at the pace, stops again
@@ -228,6 +229,7 @@ steps(.2, function() send(row(1, "-", X, Y, 66, 0, 0)) end)
 w = mine()
 local want = people.inside({ X = 8300, Y = 700, Z = 215 }, root2.at, root2.turn)
 assert(w[2] == ID) near(tonumber(w[3]), want.X) near(tonumber(w[4]), want.Y) near(tonumber(w[5]), want.Z) near(tonumber(w[6]), -90)
+assert(people.onboard() == ID)
 pawn.seat = thing("seat", { GetOwner = function() return rvv end, GetFName = function() return text("Driver_F (Seat)") end,
     K2_GetComponentLocation = function() return { X = 8300, Y = 650, Z = 330 } end, K2_GetComponentRotation = function() return { Yaw = 170 } end })
 pawn.RootComponent = thing("capsule", { GetAttachParent = function(self) return self.cab end })

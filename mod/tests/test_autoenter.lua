@@ -17,7 +17,13 @@ local function write(name, value)
     f:close()
 end
 for _, name in ipairs(files) do assert(not read(name), "refusing to overwrite " .. run .. name) end
-local function cleanup() for _, name in ipairs(files) do os.remove(run .. name) end end
+local function cleanup()
+    -- the last fake game's mod still holds its log open; a game that has quit does not
+    TSWMPBeforeLoad = nil
+    collectgarbage()
+    collectgarbage()
+    for _, name in ipairs(files) do os.remove(run .. name) end
+end
 
 local TC = "/TrainingCentre/RouteDefinition/TrainingCentreRouteDefinition.TrainingCentreRouteDefinition"
 local WPH = "/Wuppertal/RouteDefinition/WuppertalRouteDefinition.WuppertalRouteDefinition"

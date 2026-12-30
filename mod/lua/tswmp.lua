@@ -8,11 +8,17 @@ local CVAR = "ts2.dbg.RailVehiclePhysicsEnabled"
 local SETTER = "SetSimpleEffortOrBrakeCoefficient"
 local MAX_SPEED = 3.0 -- m/s
 
+-- The log stays open. Closing it after every line held up a frame for 6 ms on a PC where the antivirus
+-- reads a file again each time it is closed, and every command writes two lines.
+local log_file
 local function log(s)
     local line = os.date("%H:%M:%S ") .. s
     print("[TSWMP] " .. line .. "\n")
-    local f = io.open(LOG, "a")
-    if f then f:write(line, "\n") f:close() end
+    log_file = log_file or io.open(LOG, "a")
+    if log_file and not (log_file:write(line, "\n") and log_file:flush()) then
+        log_file:close()
+        log_file = nil
+    end
 end
 
 local function try(fn)
@@ -208,12 +214,16 @@ local function write_speed(master, cmd)
     return native.speed(master.comp:GetAddress(), master.id, cmd * master.sign)
 end
 
-local restore_cab
+local restore_cab, restore_train
 local function kin_end(k, why)
     if kin[k.car.id] ~= k then return end
     if restore_cab and k.cab_original and why ~= "player" and why ~= "gone" and not why:find("^native") then
         local ok, err = pcall(restore_cab, k)
         if not ok then kin_log(k, "cab release: " .. tostring(err)) end
+    end
+    if restore_train and k.train then
+        local ok, err = pcall(restore_train, k)
+        if not ok then kin_log(k, "train release: " .. tostring(err)) end
     end
     kin[k.car.id] = nil
     kin_log(k, why == "gone" and "target disappeared" or ("stopped (" .. why .. ")"))
@@ -249,6 +259,7 @@ local function revert_all()
         end
     end
     for _, entry in ipairs(kept) do pending[#pending + 1] = entry end
+    if log_file then log_file:close() log_file = nil end -- a reload opens it anew
 end
 
 local function require_target()
@@ -799,6 +810,7 @@ local function start_kin(seconds, max_speed, max_distance, expected, multi, join
     for id, other in pairs(braking) do
         if overlaps(other) then braking[id] = nil end
     end
+    if multi then k.passenger_cars = ids end
     kin[car.id] = k
     kin_log(k, string.format("started (kinematic) anchor=%s master=%s cars=%d sign=%d fwd=%.5f,%.5f",
         car.id, master.id, count, master.sign, a.fx, a.fy))
@@ -818,6 +830,43 @@ function commands.kdrop(id)
     local k = kin[id]
     if k and k.multi then kin_end(k, "release") end
     log("kdrop: done " .. tostring(id))
+end
+
+-- The copy a passenger rides in is steered by what is felt inside, not by where it is. Uneven frames
+-- and states a few decimetres off make the error jump though nobody did anything, and a PC that stands
+-- still for half a second leaves the copy metres behind: the game never gives that time back. Chased at
+-- full gain all of it is felt as the train jerking to and fro. So with somebody aboard the friend's own
+-- speed and braking come through at once, and on top of them the copy never changes speed faster than
+-- RIDE_ACCEL, however far behind it is. From outside the lag cannot be seen. Only when its speed is far
+-- from the friend's, after the link was gone or they stopped dead, may it hurry: left that far off it
+-- falls MAX_GAP behind and gives up.
+-- Every other copy keeps the precise follow. Numbers from replays of real rides.
+local RIDE_K = 0.5                          -- per second
+local RIDE_ACCEL = 0.4                      -- m/s2
+local RIDE_CATCH = 1.0                      -- m/s at most to make up lost ground
+local RIDE_SMOOTH, RIDE_BAND = 0.3, 0.15    -- s the error is averaged over; m of it left alone
+local function ride_correction(k, dt, speed, err)
+    local car = people and people.onboard()
+    if car and k.passenger_cars and k.passenger_cars[car] then k.aboard = k.last end
+    -- Walking from one car to the next the game loses the train under the player for a moment.
+    if k.aboard and k.last - k.aboard < 2.0 then
+        local prev = k.ride_error or err
+        k.ride_error = prev + (err - prev) * (1 - math.exp(-math.max(0, dt) / RIDE_SMOOTH))
+        local e = k.ride_error
+        e = e > 0 and math.max(0, e - RIDE_BAND) or math.min(0, e + RIDE_BAND)
+        local off = math.abs(speed - (k.cmd or speed))
+        -- A long way behind a moving friend it may make up ground a bit faster: at 35 m the bridge gives up.
+        local top = e * k.tv > 0 and math.max(RIDE_CATCH, math.min(KIN_CORRECTION, math.abs(e) / 10)) or RIDE_CATCH
+        local catch = clamp(RIDE_K * e, top)
+        -- Standing, the friend's position is exact and the bridge checks it: end on it, braking in time.
+        if math.abs(k.tv) < 0.05 then
+            catch = clamp((err < 0 and -1 or 1) * math.sqrt(RIDE_ACCEL * math.abs(err)), top)
+        end
+        -- one m/s2 more for every m/s off beyond the catch-up, never quicker than the precise follow
+        return catch, math.min(KIN_ACCEL, RIDE_ACCEL + math.max(0, off - top))
+    end
+    k.ride_error = nil
+    return clamp(KIN_K * err, KIN_CORRECTION), KIN_ACCEL
 end
 
 local function kin_step(k)
@@ -870,14 +919,16 @@ local function kin_step(k)
         else
             -- The friend's own acceleration comes on top: a ramp hardly quicker than theirs never closes a
             -- gap opened while both speed up. At rest k.ta is 0.
-            k.lost, rate = false, KIN_ACCEL + math.abs(k.ta)
+            local correction, accel = ride_correction(k, dt, speed, err)
+            k.lost, rate = false, accel + math.abs(k.ta)
             if moving or math.abs(err) >= 0.003 then
-                goal = speed + clamp(KIN_K * err, KIN_CORRECTION)
+                goal = speed + correction
                 if not moving and math.abs(goal) < KIN_CREEP then goal = err > 0 and KIN_CREEP or -KIN_CREEP end
             end
         end
     end
 
+    if not k.seen or now - k.seen > KIN_STALE or k.lost then k.ride_error = nil end
     local cmd = k.cmd or v
     cmd = clamp(cmd + clamp(goal - cmd, rate * math.min(dt, 0.1)), k.max_speed - 0.1)
     k.cmd = cmd
@@ -963,6 +1014,17 @@ local cab_loaded, cab_why = pcall(function()
 end)
 if not cab_loaded then log("cab.lua not loaded: " .. tostring(cab_why)) end
 
+-- The controls of any train that has a file in mod/trains.
+local train_loaded, train_why = pcall(function()
+    local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
+    restore_train = assert(loadfile(dir .. "train.lua"))()(commands, {
+        run = RUN, log = log, lookup = lookup, valid = valid, class_of = class_of, player_vehicle = player_vehicle,
+        kin = kin, unsafe_set = unsafe_set, now = function() return native.ms() / 1000 end,
+        each_vehicle = each_vehicle, guid = vehicle_guid, formation_names = formation_names,
+    })
+end)
+if not train_loaded then log("train.lua not loaded: " .. tostring(train_why)) end
+
 -- The other players as people: files of its own, no commands, and never a reason to stop a train.
 local people_loaded, people_why = pcall(function()
     local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
@@ -983,7 +1045,7 @@ local last_id = read_command()
 
 -- Questions that change nothing: the co-op bridge asks them while the menus are still being walked.
 local HARMLESS = { receipt = true, paused = true, pawn = true, me = true, level = true, trains = true, at = true, near = true, count = true,
-                   jids = true, jstates = true, signals = true, cabread = true, cabpeek = true, cabnear = true, people = true,
+                   jids = true, jstates = true, signals = true, cabread = true, cabpeek = true, cabnear = true, trainread = true, people = true,
                    where = true, shift = true, locate = true, rail = true, switches = true, junctions = true }
 
 -- Consume the launcher's one-shot request before loading any menu code. A
@@ -1015,6 +1077,7 @@ local function tick()
         if entry and not HARMLESS[name] then entry = nil log("autoenter STOP: command " .. name) end
         log("> " .. table.concat({ id, name, table.unpack(args) }, " "))
         if HARMLESS[name] or name == "jset" or name == "jalign" or name == "cabapply" or name == "cabset" or name == "door"
+            or name == "trainapply"
             or name == "kinfo" or name == "kadd" or name == "kdrop"
             or name == "spawn" or name == "retire" or name == "remove" or name == "clear" then
             -- A refused world operation or a bad train must not stop the other copies.

@@ -422,6 +422,11 @@ return function(api)
 
     local people = {}
 
+    -- The car the player is in, nil on the ground. A ride in a friend's copy is smoothed by it.
+    function people.onboard()
+        if active and me and me.frame ~= "-" then return me.frame end
+    end
+
     function people.clear(why)
         local all = {}
         for who in pairs(shown) do all[#all + 1] = who end

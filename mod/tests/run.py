@@ -19,7 +19,7 @@ LUA = HERE.parent / 'lua'
 # Real-time drives, the longest first so that they do not end up waiting for each other.
 SLOW = ('test_bot', 'test_bridge --kinematic', 'test_bridge', 'test_doors', 'test_multi_bot --station',
         'test_multi_bot', 'test_follower')
-NEEDS_LUA = ('test_late_join', 'test_multi_bot')
+NEEDS_LUA = ('test_late_join', 'test_multi_bot', 'test_train_moves')
 
 
 def jobs(lua):

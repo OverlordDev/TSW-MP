@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILT = ('mod/native/tswkin4.dll', 'mod/native/TSWChat.exe', 'mod/vendor/dwmapi.dll',
          'mod/vendor/ue4ss/UE4SS.dll', 'mod/vendor/ue4ss/UE4SS_SDK_Backends/UE4SS.json')
 FILES = ('play.cmd', 'train.cmd', 'tools/bot.cmd', 'LICENSE', 'docs/playing.md', 'docs/playing_RU.md',
-         'mod/lua/*.lua', 'mod/bridge/*.py', 'mod/launcher/*.ps1', 'mod/native/LUA-LICENSE.txt',
+         'mod/lua/*.lua', 'mod/bridge/*.py', 'mod/trains/*.json', 'mod/launcher/*.ps1', 'mod/native/LUA-LICENSE.txt',
          'mod/vendor/ue4ss/LICENSE', 'mod/vendor/ue4ss/UE4SS-settings.ini', 'server/tswmp/*.py') + BUILT
 
 

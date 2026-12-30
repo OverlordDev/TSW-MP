@@ -610,6 +610,79 @@ for _, pair in ipairs({{5,140/3.6}, {7,-100/3.6}, {11,22}}) do
     reset()
 end
 io.write("ok   rolling entry at 140 km/h, reverse EMU and freight, stale/wrong/distant target refused\n")
+-- Controls by the file of the train, through the whole mod: a refused command does not touch the other
+-- copies, and a copy that is let go gets its handles back.
+do
+    local since, wiper, handle = mark(), { value = 0 }, { value = 0.5 }
+    FName = function(key) return key end
+    for _, c in ipairs({ wiper, handle }) do
+        c.IsValid = function() return true end
+        c.GetFullName = function() return "IrregularLeverComponent x" end
+        c.GetNormalisedInputValue = function(self) return self.value end
+        c.SetNormalisedInputValue = function(self, n) self.value = n end
+    end
+    for i = 7, 10 do
+        cars[i].owner.IsActorBeingDestroyed = function() return false end
+        cars[i].owner.FindVirtualHIDComponent = function(_, key)
+            return i == 10 and ({ Wiper = wiper, MasterController = handle })[key] or nil
+        end
+    end
+    local f = assert(io.open(DIR .. "train-br422.txt", "wb"))
+    f:write("train\tbr422\t0123abcd\n")
+    for i = 7, 10 do f:write("car\t", specs[i][4], "\n") end
+    f:write("shared\t4\tlever\tWiper\ndriver\t4\tlever\tMasterController\n")
+    f:close()
+    local function put(hash, rest)
+        send(5, number + 9000, 0, 0) send(7, number + 9000, 0, 0)
+        frame(1/60) -- the copy reads its target in the frame after a command
+        command(string.format("trainapply %s br422 %s %d %s", IDS[7], hash, math.floor((now + 0.9) * 1000), rest))
+    end
+    send(5, 9000, 0, 0) send(7, 9000, 0, 0)
+    bind(5) bind(7)
+    put("0123abcd", "7000 9000 -")
+    assert(logged(since, "done shared=1/1 driver=1/1 doors=-") and wiper.value == 0.7 and handle.value == 0.9, log_from(since))
+    put("ffffffff", "1000 1000 -")
+    put("0123abcd", "1000,1000 - -")
+    command("trainapply")
+    command("trainread " .. IDS[7] .. " br422 0123abcd")
+    assert(logged(since, "error: ") and logged(since, "another file of br422") and logged(since, "driver changed"), log_from(since))
+    assert(wiper.value == 0.7 and handle.value == 0.9 and not logged(since, "follow: stopped"), log_from(since))
+    command("kdrop " .. IDS[7])
+    assert(wiper.value == 0.7 and handle.value == 0.5 and not logged(since, "copy " .. IDS[5] .. " follow: stopped"))
+    reserved = cars[9].owner
+    command("trainread " .. IDS[7] .. " br422 0123abcd")
+    assert(logged(since, "trainread: " .. IDS[7] .. " br422 0123abcd 7000 5000 -"), log_from(since))
+    reserved = nil
+    -- A handle wakes the copy up: no more speed for it, and the handle goes back.
+    reset()
+    since = mark()
+    send(7, 9900, 0, 0)
+    bind(7)
+    send(7, 9901, 0.5, 2)
+    for _ = 1, 20 do frame(1/60) end
+    local plain, woken, speeds, frames = handle.SetNormalisedInputValue, nil, 0, 0
+    handle.SetNormalisedInputValue = function(self, n)
+        self.value = n
+        if not woken then woken, cars[7].comp.sim = writes, true end
+    end
+    number = number + 1
+    f = assert(io.open(DIR .. "cmd.txt", "w"))
+    f:write(string.format("%d trainapply %s br422 0123abcd %d - 9000 -\n", number, IDS[7], math.floor((now + 0.9) * 1000)))
+    f:close()
+    while not woken do
+        frames = frames + 1
+        assert(frames < 30, log_from(since))
+        send(7, 9901 + frames, 0.5, 2)
+        frame(1/60)
+    end
+    for _ = 1, 3 do frame(1/60) end
+    speeds = writes - woken
+    assert(speeds <= 1 and handle.value == 0.5, speeds .. " more speed writes\n" .. log_from(since))
+    assert(logged(since, "copy " .. IDS[7] .. " follow: stopped (native: simulating)") and logged(since, "no more handles"), log_from(since))
+    cars[7].comp.sim, handle.SetNormalisedInputValue = false, plain
+    reset()
+end
+io.write("ok   controls by the train file: refused alone, handles back when the copy is dropped\n")
 command("reload") -- forget the loaded library
 library_missing = true
 select_car(1)
