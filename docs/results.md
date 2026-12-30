@@ -2,6 +2,8 @@
 
 Two PCs, two live games, Rhein-Ruhr Osten, 29 December 2026, game build 27382530. Both PCs recorded the drive, and the recordings were compared afterwards. The gap is the distance along the track between the copy on one PC and the real train on the other.
 
+These runs were made with the first version of the server and the bridge, written in Python. The C# code that replaced it has not been measured on two PCs.
+
 ## BR 146
 
 | Drive | Distance | Top speed | 95% of samples under | Largest gap |
@@ -24,17 +26,23 @@ Cab controls arrived after about 0.2–0.3 s in the middle case.
 
 ## BR 422, four cars
 
-A run between Wuppertal-Unterbarmen and Wuppertal Hbf, with passenger doors, exterior lights, destination boards and cab light mirrored. The gap was not measured. The code for the doors, lights and boards is not in the repository yet.
+A run between Wuppertal-Unterbarmen and Wuppertal Hbf, with passenger doors, exterior lights, destination boards and cab light mirrored. The gap was not measured.
+
+## Riding as a passenger
+
+The second player rode in the copy of the first player's train. At first the train rocked back and forth, standing up and sitting down. After two fixes, on a 1.9 km ride at up to 82 km/h, the extra acceleration of the copy stayed under 0.4 m/s² for 99% of the time, and the rocking felt about as in a real train. The catch-up after a freeze of the game has not been checked with the last fix.
 
 ## One PC, with bots
 
 - Four BR 146 at once, up to 10 km/h, largest error 5 cm.
 - A BR 185.5 with ten wagons, 18 km/h.
 - A single locomotive up to 140 km/h.
+- The C# server and bridge, from this repository, 30 December 2026: one BR 146 replaying a 1.9 km drive at up to 139 km/h, largest error 4.9 m on the move and 1 cm at rest. The Python version gave 5.2–5.4 m on the same drive.
 
 ## Not tested
 
+- The C# server and bridge on two PCs.
 - More than two live players.
 - Joining a train at higher speed.
-- Two trains on the same track, or riding in a friend's train.
+- Two trains on the same track.
 - Routes other than Osten and the Training Centre.

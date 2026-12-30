@@ -1,0 +1,33 @@
+{
+  "Host": "127.0.0.1",
+  "Port": 27777,
+  "MaxPlayers": 8,
+  "MaxTrains": 64,
+  "TickRate": 20,
+  "MinSwitchPeers": 1,
+  "StrictAuth": true,
+  "RoomPassword": "",
+  "TrainsStorePath": "data/server-trains.json",
+  "StationsIndexPath": "",
+  "AuthorityShadow": false,
+  "ShadowTrainLengthsM": {
+    "br422": 70.0
+  },
+  "ModulesDirectory": "modules",
+  "StorageDirectory": "data/storage",
+  "HttpStatusHost": "127.0.0.1",
+  "HttpStatusPort": 0,
+  "EnableBuiltInHelp": true,
+  "DefaultPermissions": [],
+  "PermissionsByName": {
+    "dispatcher": [
+      "dispatch.limit",
+      "dispatch.switch",
+      "dispatch.signal",
+      "admin.kick",
+      "admin.train",
+      "admin.env"
+    ]
+  },
+  "PermissionsByPeer": {}
+}

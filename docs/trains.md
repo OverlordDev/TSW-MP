@@ -1,11 +1,11 @@
 # Adding a train
 
-**Not in use yet.** The command below writes down what a train has, and the mod can move the controls of a copy by that file. The link does not send these values yet: doors and lights are still mirrored by the code written for BR 146. So far this has been tried on fake trains only, not in the game.
+**Not in use yet.** The command below writes down what a train has, and the mod can move the controls of a copy by that file. The link does not send these values yet: doors and lights are still mirrored by the code written for BR 146 and BR 422. So far this has been tried on fake trains only, not in the game.
 
 ## Reading a train
 
 1. Start the game with `play.cmd`, sit in the train and stand still.
-2. Run `train.cmd learn NAME`, for example `train.cmd learn br146`. It takes up to a minute.
+2. Run `train.cmd learn NAME`, for example `train.cmd learn br146`. It needs Python 3.10 or newer and takes up to a minute.
 3. Look at the list it prints and at `mod\trains\NAME.json`.
 
 The command only reads. It asks the game over the local HTTP API which parts each car has, what they are for and how they move. While it runs, the link may show `HOLD STALE` for a second, so do not do it on the move.

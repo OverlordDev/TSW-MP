@@ -8,6 +8,8 @@ obj/
 /mod/run/
 /mod/results/
 /mod/staging/
+# Data taken out of the game, local only
+/mod/data/
 *.log
 *.jsonl
 

@@ -8,24 +8,22 @@ Everyone drives their own train in their own copy of the game. For the other pla
 
 > This project is not affiliated with or endorsed by Dovetail Games. You need your own copy of Train Sim World 7 to play.
 
-## Two server parts
+## Written in C#
 
-| Folder | What it is | Status |
-|---|---|---|
-| [server](server/README.md) | Python server, UDP | The game runs on this one today |
-| [core](core/README.md) | C# core with a module API: rooms, permissions, commands, events | Works in memory only. Not connected to the network or the game yet |
+The server, the module API and the bridge next to the game are in [core](core/README.md), for .NET 8. The part inside the game is Lua, in [mod](mod). The bridge of the hosting player runs the server inside itself, and there is also a [dedicated server](core/README.md#dedicated-server).
 
-The goal is to let people build their own servers and rules as C# modules without touching the mod itself. For now modules only run in the offline sample.
+The first version had the server and the bridge in Python, and the C# code has replaced them. **The C# version has been tried in the game on one PC only, not yet on two.** From this repository it loaded Rhein-Ruhr Osten, opened the chat window, read signals and switches, moved switches to the positions the server keeps, added and removed trains with `train.cmd`, and mirrored a 1.9 km drive at up to 139 km/h, replayed by a bot in place of a second player: the copy was never more than 4.9 m from the bot's train (5.2–5.4 m with the Python version on the same drive), and 1 cm from it after the stop. Cab controls, doors and other players shown as people have not been tried with C#.
 
 ## What has been tested
 
-The tests below took place on the Rhein-Ruhr Osten route on 28–29 December 2026.
+The tests below took place on the Rhein-Ruhr Osten route on 28–30 December 2026, with the Python version of the server and the bridge.
 
 **On two PCs**
 
 - A friend's train is mirrored at speeds up to 133 km/h. In that run the copy was never more than 2.08 m away from the real train. The second PC also drove its own BR 146, up to 25 km/h.
 - BR 146 cab: doors, headlights, cab light, blinds, wipers. Any player near the train can change them.
-- Four-car BR 422: a run between two stations, passenger doors, exterior lights, destination boards, cab light. Only the driver's actions are passed on. The code for this train's doors, lights and boards is still in progress and is not in the repository yet.
+- Four-car BR 422: a run between two stations, passenger doors, exterior lights, destination boards, cab light. Only the driver's actions are passed on.
+- Riding as a passenger in the copy of a friend's train. Some rocking can still be felt.
 - Switch positions compared before departure, and room chat.
 - Other players are visible as people, with their nickname above their head.
 
@@ -48,38 +46,28 @@ Distances and gaps for each run are in the [test results](docs/results.md).
 
 ## What is missing
 
-- The server does not control signals or reserve routes. It only compares what the two games show.
+- By default the server does not control signals or reserve routes, it only compares what the games show. Setting signals from the server is experimental and needs route data that is not in the repository.
 - Weather and time are not shared between players.
-- Sitting in a friend's train, or driving two trains on the same track, has not been tested.
+- Driving two trains on the same track has not been tested.
 - Once, a player's character started walking on its own and the controls stopped responding. The cause has not been found.
 
 ## Security
 
-Play only on a local network or over a VPN, with people you trust. **Do not open UDP port 27777 to the internet.** The room password does not protect messages about trains and switches.
+Play only on a local network or over a VPN, with people you trust. **Do not open UDP port 27777 to the internet.** `play.cmd` lets only players who have joined the room change trains and switches, but the lists can be read without joining and nothing is encrypted.
 
 ## What you can run from source
 
-You don't need the game for this.
-
-**Python server, Python 3.10 or newer.** Runs on your own PC, stop it with Ctrl+C:
-
-```powershell
-cd server
-python -m tswmp.server --host 127.0.0.1 --port 27777 -v
-```
-
-Server tests, from the same folder:
-
-```powershell
-pip install pytest pytest-asyncio
-python -m pytest -q
-```
-
-**C# core.** Needs the .NET 8 SDK. The script builds the solution, runs the tests and a sample with two made-up players:
+You don't need the game for this, only the .NET 8 SDK.
 
 ```powershell
 cd core
 powershell -ExecutionPolicy RemoteSigned -File check.ps1
+```
+
+The script builds the solution, runs the tests and a sample with two made-up players. A server on your own PC, stop it with Ctrl+C:
+
+```powershell
+dotnet run --project src\TswMp.Server -- --host 127.0.0.1 --port 27777
 ```
 
 ## Your own module
@@ -102,7 +90,7 @@ public sealed class Welcome : IServerModule
 }
 ```
 
-A bigger example with `/speed` and `/limit` commands: [SpeedWatch](core/samples/SpeedWatch/SpeedWatchModule.cs). Events, permissions and limits are described in the [core documentation](core/README.md). The API has cab fields for the BR 146 only so far.
+Build it as a DLL, put it into a folder and start the server with `--modules` and that folder. A bigger example with `/speed` and `/limit` commands: [SpeedWatch](core/samples/SpeedWatch/SpeedWatchModule.cs). Events, permissions and limits are described in the [core documentation](core/README.md).
 
 ## What you need to play
 
@@ -112,7 +100,7 @@ Each PC needs:
 
 - Windows and Train Sim World 7 from Steam, build `27382530`. The mod will not install on any other build.
 - The Rhein-Ruhr Osten add-on. The Training Centre works without it.
-- Python 3.10 or newer.
+- The .NET 8 Runtime, 64-bit. To run from the sources, the .NET 8 SDK.
 - A shared local network or a VPN.
 - The same version of the mod for every player.
 
@@ -124,9 +112,8 @@ Starting together, trains, chat and the bot are described in the [player guide](
 
 | Folder | Contents |
 |---|---|
-| [mod](mod) | The mod: the part inside the game, the bridge to the server, the launcher, tests |
-| [server](server/README.md) | Python server |
-| [core](core/README.md) | C# core, module API, samples |
+| [mod](mod) | The mod: the part inside the game, the launcher, the train files, tests |
+| [core](core/README.md) | Server, module API, the bridge next to the game, samples |
 | [tools](tools) | Package for players, bot |
 | [docs](docs/README.md) | Playing, how it works, protocol, building, test results |
 

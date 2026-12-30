@@ -8,4 +8,4 @@
 | [Protocol](protocol.md) | Messages between the bridge and the server |
 | [Building](building.md) | Missing parts, the package for players, tests |
 | [Test results](results.md) | What was measured on two PCs |
-| [C# core](../core/README.md) | Rooms, permissions and the module API |
+| [Server and modules](../core/README.md) | The C# server, the module API, the bridge |

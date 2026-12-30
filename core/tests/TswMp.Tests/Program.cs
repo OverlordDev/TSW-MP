@@ -251,6 +251,32 @@ Run("Validation, capacity and Unicode", () =>
     Check(room.RegisterTrain(id, "br146", track) && !room.RegisterTrain(new(7), "br422", track));
 });
 
+InfrastructureTests.RunAll(Run, (ok, msg) => { if (!ok) throw new Exception(msg ?? "failed"); }, Throws);
+ClientTests.RunAll(Run, (ok, msg) => { if (!ok) throw new Exception(msg ?? "failed"); });
+AuthorityAndSignalTests.RunAll(Run, (ok, msg) => { if (!ok) throw new Exception(msg ?? "failed"); });
+SignalCodecTests.RunAll(Run, Check);
+
+// Keep generated game data outside Git. Never initialize the real-route
+// suites before the preflight, even when running the test DLL directly.
+var root = TswMp.Client.ClientOptions.FindModRoot();
+string[] ostenFiles = ["wuppertal-stations.json", "wuppertal-signals.json",
+    "wuppertal-track-sections.json", "wuppertal-drive-switches.json", "br422-geometry.json"];
+var missing = ostenFiles.Where(f => root == null || !File.Exists(Path.Combine(root, "data", f))).ToArray();
+if (missing.Length == 0)
+{
+    AuthorityAndSignalTests.RunOsten(Run, Check);
+    ShadowTests.RunAll(Run, Check);
+    InterlockingStressTests.RunAll(Run, Check);
+}
+else
+{
+    string why = $"Osten integration suites require mod/data: {string.Join(", ", missing)}";
+    if (args.Contains("--require-osten"))
+        Run("Osten fixtures", () => throw new FileNotFoundException(why));
+    else
+        Console.WriteLine("SKIP " + why);
+}
+
 Console.WriteLine($"{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;
 

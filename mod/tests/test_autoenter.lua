@@ -163,6 +163,7 @@ local function game(mode, request, auto)
         StaticFindObject = function(p)
             if p == "/Game/Core/Assets/HUD/MenuScreens/FlowScreens/RouteSelectionMenu.RouteSelectionMenu_C" then return routesClass end
             local name = p:match("%.Default__(%w+)$")
+            if name == "DLCManagementFunctionLibrary" then return nil end -- no list of add-ons: the menus are walked
             return obj(name, assert(libs[name], p))
         end }, { __index = _G })
     env.loadfile = function(p) return loadfile(p, "t", env) end

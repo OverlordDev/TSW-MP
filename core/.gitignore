@@ -4,3 +4,6 @@ obj/
 *.user
 *.suo
 artifacts/
+# Written by a server run from here
+data/
+modules/

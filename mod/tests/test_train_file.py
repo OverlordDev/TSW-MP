@@ -11,7 +11,8 @@ from pathlib import Path
 import paths
 import learn
 import train_file
-from tswmp import cab
+
+CAB_FIELDS = paths.cab_fields()
 
 TRAIN = {'format': 1, 'name': 'two', 'cars': ['Loco_C', 'Coach_C', 'Coach_C'], 'models': {
     'Loco_C': {'driver': {'Throttle (Irregular Lever)': 'lever', 'Horn': 'button'}, 'shared': {'CabLight': 'spring'},
@@ -39,7 +40,7 @@ class Files(unittest.TestCase):
                 self.assertFalse(train_file.main([name]))
             self.assertIn(f'ok    {name}.json', shown.getvalue())
         parts = {part for section in plans['br146'].sections.values() for _, _, part in section}
-        self.assertLessEqual(set(cab.FIELDS), parts)
+        self.assertLessEqual(set(CAB_FIELDS), parts)
         # Asked for by the user on 2026-12-30, although the code written for these trains left them out.
         self.assertLessEqual({(1, 'lever', 'AFB_F'), (1, 'lever', 'AFB_B')}, set(plans['br146'].sections['driver']))
         for car in 1, 4:

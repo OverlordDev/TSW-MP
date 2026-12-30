@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TswMp.Tests" />
+    <ProjectReference Include="../TswMp.Api/TswMp.Api.csproj" />
+    <ProjectReference Include="../TswMp.Core/TswMp.Core.csproj" />
+    <ProjectReference Include="../TswMp.Protocol/TswMp.Protocol.csproj" />
+  </ItemGroup>
+</Project>

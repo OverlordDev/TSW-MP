@@ -1,4 +1,5 @@
-# Offline build, self-tests and example. Does not start a listener.
+# Offline build, local loopback tests and example.
+param([switch]$RequireOsten)
 $ErrorActionPreference = 'Stop'
 $settings = @{
     DOTNET_CLI_TELEMETRY_OPTOUT = '1'
@@ -18,11 +19,15 @@ try {
         Select-Object -First 1
     if (-not $sdk) { throw 'The .NET 8 SDK is required on PATH.' }
     $dotnet = $sdk.Source
-    & $dotnet build TswMp.sln -c Release --disable-build-servers
+    # Do not replace DLLs loaded into a live game bridge.
+    $artifacts = Join-Path $PSScriptRoot 'artifacts\check'
+    & $dotnet build TswMp.sln -c Release --disable-build-servers --artifacts-path $artifacts
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
-    & $dotnet 'tests/TswMp.Tests/bin/Release/net8.0/TswMp.Tests.dll'
+    $testArgs = @()
+    if ($RequireOsten) { $testArgs += '--require-osten' }
+    & $dotnet (Join-Path $artifacts 'bin\TswMp.Tests\release\TswMp.Tests.dll') @testArgs
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
-    & $dotnet 'samples/OfflineHost/bin/Release/net8.0/OfflineHost.dll'
+    & $dotnet (Join-Path $artifacts 'bin\OfflineHost\release\OfflineHost.dll')
     if ($LASTEXITCODE -ne 0) { throw 'Demo failed' }
 } finally {
     foreach ($key in $previous.Keys) {

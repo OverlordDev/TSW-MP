@@ -8,7 +8,7 @@
 
 - Train Sim World 7 from Steam, build `27382530`. The mod refuses any other build.
 - The Rhein-Ruhr Osten add-on. The Training Centre works without it.
-- Python 3.10 or newer.
+- The [.NET 8 Runtime](https://dotnet.microsoft.com/download/dotnet/8.0), 64-bit.
 - A shared local network or a VPN. Do not open UDP port 27777 to the internet.
 - The same package of the mod.
 
@@ -37,14 +37,15 @@ The train appears for everybody. There is also `class66`, `br422` (four cars) an
 
 `train.cmd remove` takes away the train beside you, `train.cmd remove all` takes away every train of the room. The host keeps the list, so the trains are there again next time.
 
-Everybody sits in their own train. Before you leave, wait for `following your friend's` on the other PC.
+Everybody drives their own train or rides along as a passenger. Before you leave, wait for `following your friend's` on the other PC.
 
 ## On the way
 
 - `READY` means the switches are the same in both games. It is not a permission to pass a signal: watch the signals in your game.
 - Set your route while standing. Do not leave on `HOLD` or `MISMATCH`.
 - Stop at least 10 m from other trains and buffer stops. The copy can overrun a little under hard braking.
-- Do not sit in your friend's train and do not follow each other on one track. That has not been tested.
+- Do not take the driver's seat in your friend's train: the mod stops moving the copy. Following each other on one track has not been tested.
+- The mod switches off the pause and the failure for passing a signal at danger. Menus and the map do not stop your train.
 - If the copy freezes in place and the link window says `STOPPED`, restart the level on both PCs.
 
 You can join while a friend is already driving. Come in on foot and wait for `joined moving train`.
@@ -52,6 +53,8 @@ You can join while a friend is already driving. Come in on foot and wait for `jo
 ## Doors, lights and people
 
 On a BR 146 anybody within 40 m can use the cab doors, windows, blinds, lights and wipers. The last change wins. The driving controls belong to the driver.
+
+On a BR 422 the others see what the driver does with the passenger doors, exterior lights, destination boards and cab light. The passenger doors are passed on only if `play.cmd` was started without options.
 
 You see other players standing, walking and sitting, with their nickname above them. Put yours on one line in `mod\nickname.txt` before starting.
 
@@ -65,7 +68,7 @@ Press F6 in windowed or borderless mode. Enter sends, Esc closes. `/me` describe
 2. Run `tools\bot.cmd record` and wait for `DRIVE now`. Drive, stop, stand still for 20 seconds. The run is saved by itself.
 3. Get up, step aside and run `tools\bot.cmd play`. The train returns to the start and repeats your run.
 
-Do not move the switches in between.
+Do not move the switches in between. The recording does not store their positions: if a switch on the way stands differently, for example in another session of the game, the link stops the copy with `it is on another track`.
 
 ## If something is wrong
 
@@ -82,4 +85,4 @@ Look at `mod\run\bridge.log` (the link) and `mod\run\mod.log` (inside the game).
 | `LEGACY` | Somebody has an older version of the mod |
 | `DUPLICATE` | Two bridges use the same `mod\run` folder |
 
-`play.cmd` also records the drive to `mod\run\osten\drives`: positions, nicknames and link messages, no chat. The file stays on your PC.
+`play.cmd` also records the drive to `mod\run\osten\drives`: positions, cab controls and your nickname, no chat. The file stays on your PC.

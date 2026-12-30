@@ -307,8 +307,9 @@ return function(commands, api)
             assert_clear(levers, 15) -- approximate centre-to-junction distance in metres
             lever:TransitionToState(state)
         else
-            -- Without a lever we only know the range for simple turnouts.
-            assert(net.kinds[guid] == "Turnout" and state < 2, "waiting for a lever")
+            local limits = { Turnout = 2, DoubleSlip = 4, SingleSlip = 3, SwitchCrossing = 2 }
+            local max_state = limits[net.kinds[guid]]
+            assert(max_state and state < max_state, "waiting for a lever")
             node.CurrentState, node.TargetState = state, state
         end
         log("jset: " .. (lever and "lever " or "direct ") .. guid .. " " .. state)

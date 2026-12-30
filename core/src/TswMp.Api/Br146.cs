@@ -1,6 +1,6 @@
 namespace TswMp.Api;
 
-/// <summary>Profile 1 indices match the field order in cab.py. F/B are the vehicle ends.</summary>
+/// <summary>Profile 1 indices match the field order of the wire protocol. F/B are the vehicle ends.</summary>
 public enum Br146Control : byte
 {
     CabDoor_FL = 0,
@@ -50,7 +50,12 @@ public enum Br146Control : byte
 public static class Br146
 {
     public const string Formation = "br146";
+    public const string ModelClass = "RVM_TTC_BR146_C";
     public const byte Profile = 1;
+    public const int ControlCount = 42;
+    public const int SharedControlCount = 30;
+
+    public static ITrainProfile TrainProfile { get; } = new Br146TrainProfile();
 
     public static CabField Field(this Br146Control control)
     {
@@ -65,4 +70,13 @@ public static class Br146
     /// <summary>Read one snapshot. Missing values are unknown, never assumed to be zero.</summary>
     public static double? Read(this CabState? snapshot, Br146Control control) =>
         snapshot != null && snapshot.Values.TryGetValue(control.Field(), out var raw) ? raw / 10000.0 : null;
+
+    private sealed class Br146TrainProfile : ITrainProfile
+    {
+        public string Formation => Br146.Formation;
+        public string ModelClass => Br146.ModelClass;
+        public byte CarCount => 1;
+        public TrainCapabilities Capabilities => TrainCapabilities.DriverCab | TrainCapabilities.SharedCab;
+        public bool SupportsCabField(CabField field, bool shared) => Supports(field, shared);
+    }
 }

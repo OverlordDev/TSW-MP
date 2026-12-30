@@ -243,9 +243,12 @@ local function brake_step(b)
     return write_speed(b.master, b.cmd) and b.cmd ~= 0
 end
 
-local people
+local people, signals, mp_guards, directload
 local function revert_all()
+    if directload then directload.clear() end
+    if mp_guards then mp_guards.clear("mod reset") end
     if people then people.clear("mod reset") end
+    if signals then signals.clear("mod reset") end
     for _, k in pairs(kin) do kin_end(k, "revert") end
     stop_follow("revert")
     stop_drive()
@@ -388,7 +391,7 @@ if RegisterLoadMapPreHook and not TSWMPHooked then
 end
 
 -- Follow mode: copy another train's movement with simple physics.
--- run\target.txt holds "<seq> <signed distance along the track, m> <speed, m/s>", written by bridge.py.
+-- run\target.txt holds "<seq> <signed distance along the track, m> <speed, m/s>", written by the bridge.
 local TARGET = RUN .. "target.txt"
 local KP, KV, MAX_EFFORT, STALE = 0.8, 1.6, 0.7, 1.0
 local MAX_GAP = 40 -- m: a jump this big is a restart or a mistake, not movement. Above the bridge's 35 m
@@ -1034,18 +1037,41 @@ end)
 if not people_loaded then log("people.lua not loaded: " .. tostring(people_why)) end
 function commands.people() assert(people, "people.lua is not loaded").report() end
 
+local pax_loaded, pax_why = pcall(function()
+    local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
+    assert(loadfile(dir .. "passenger.lua"))()(commands, {
+        log=log, valid=valid, lookup=lookup, class_of=class_of, each_vehicle=each_vehicle,
+        formation_names=formation_names, guid=vehicle_guid, player_vehicle=player_vehicle, kin=kin,
+        unsafe_set=unsafe_set, now=function() return native.ms() / 1000 end
+    })
+end)
+if not pax_loaded then log("passenger.lua not loaded: " .. tostring(pax_why)) end
+
 local signals_loaded, signals_why = pcall(function()
     local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
-    assert(loadfile(dir .. "signals.lua"))()(commands, { log=log, valid=valid, guid_text=guid_text })
+    signals = assert(loadfile(dir .. "signals.lua"))()(commands, { log=log, valid=valid, run=RUN, guid_text=guid_text })
 end)
 if not signals_loaded then log("signals.lua not loaded: " .. tostring(signals_why)) end
+
+local guards_loaded, guards_why = pcall(function()
+    local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
+    mp_guards = assert(loadfile(dir .. "mp_guards.lua"))()(commands, { log=log, valid=valid })
+end)
+if not guards_loaded then log("mp_guards.lua not loaded: " .. tostring(guards_why)) end
+
+local dl_loaded, dl_why = pcall(function()
+    local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
+    directload = assert(loadfile(dir .. "directload.lua"))().register(commands, { log=log, valid=valid })
+end)
+if not dl_loaded then log("directload.lua not loaded: " .. tostring(dl_why)) end
 
 -- A command left over from an earlier session is never replayed.
 local last_id = read_command()
 
 -- Questions that change nothing: the co-op bridge asks them while the menus are still being walked.
-local HARMLESS = { receipt = true, paused = true, pawn = true, me = true, level = true, trains = true, at = true, near = true, count = true,
-                   jids = true, jstates = true, signals = true, cabread = true, cabpeek = true, cabnear = true, trainread = true, people = true,
+local HARMLESS = { paxmark = true, receipt = true, paused = true, pawn = true, me = true, level = true, trains = true, at = true, near = true, count = true,
+                   jids = true, jstates = true, signals = true, sigplates = true, sigdiag = true, mpguards = true, loaddiag = true, cabread = true, cabpeek = true, cabnear = true, trainread = true, people = true,
+                   brread = true, paxread = true, lightread = true, destread = true,
                    where = true, shift = true, locate = true, rail = true, switches = true, junctions = true }
 
 -- Consume the launcher's one-shot request before loading any menu code. A
@@ -1076,9 +1102,9 @@ local function tick()
         last_id = id
         if entry and not HARMLESS[name] then entry = nil log("autoenter STOP: command " .. name) end
         log("> " .. table.concat({ id, name, table.unpack(args) }, " "))
-        if HARMLESS[name] or name == "jset" or name == "jalign" or name == "cabapply" or name == "cabset" or name == "door"
+        if HARMLESS[name] or name == "jset" or name == "jalign" or name == "sigset" or name == "directload" or name == "cabapply" or name == "cabset" or name == "door"
             or name == "trainapply"
-            or name == "kinfo" or name == "kadd" or name == "kdrop"
+            or name == "kinfo" or name == "kadd" or name == "kdrop" or name == "brapply" or name == "paxapply" or name == "lightapply" or name == "destapply"
             or name == "spawn" or name == "retire" or name == "remove" or name == "clear" then
             -- A refused world operation or a bad train must not stop the other copies.
             local ok, why = pcall(commands[name], table.unpack(args))
@@ -1136,6 +1162,15 @@ local function step()
         end
     end
     if people then people.step(os.clock()) end
+    if signals then
+        signals.step(os.clock())
+    end
+    if mp_guards then
+        mp_guards.step(os.clock())
+    end
+    if directload then
+        directload.step(os.clock())
+    end
     for id, b in pairs(braking) do
         local braked, more = pcall(brake_step, b)
         if not braked or not more then braking[id] = nil end

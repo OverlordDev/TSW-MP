@@ -172,7 +172,7 @@ static int speed(lua_State* L) {
     return 1;
 }
 
-// Milliseconds of the Windows performance counter: the same clock bridge.py stamps targets with.
+// Milliseconds of the Windows performance counter: the same clock the bridge stamps targets with.
 static int clockms(lua_State* L) {
     LARGE_INTEGER count, frequency;
     QueryPerformanceCounter(&count);

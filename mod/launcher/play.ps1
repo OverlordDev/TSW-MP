@@ -2,11 +2,14 @@
 param(
     [ValidateSet('TrainingCentre','Osten')][string]$Route = 'TrainingCentre',
     [ValidateRange(1,8)][int]$MinSwitchPeers = 1,
-    [switch]$Record   # keep a recording of the drive in run\osten\drives
+    [switch]$PassengerDoors,  # BR 422: the driver's passenger doors move in the other games too
+    [switch]$ServerSignals,   # the hosting PC sets the signals on Osten, needs data in mod\data
+    [switch]$Record           # keep a recording of the drive in run\osten\drives
 )
 $ErrorActionPreference = 'Stop'
 $Route = if ($Route -eq 'Osten') { 'Osten' } else { 'TrainingCentre' }
 $root = Split-Path $PSScriptRoot -Parent
+$run = Join-Path $root 'run'
 $saved = Join-Path $root 'server.txt'
 if (!(Test-Path -LiteralPath $saved)) {
     $answer = (Read-Host "IP address of your friend's PC (empty if this PC hosts)").Trim()
@@ -15,23 +18,22 @@ if (!(Test-Path -LiteralPath $saved)) {
 }
 $server = (Get-Content -LiteralPath $saved -TotalCount 1).Trim()
 
-$bridge = Join-Path $root 'bridge\bridge.py'
+$client = & (Join-Path $PSScriptRoot 'find-client.ps1')
 # A link left over from last time would hold the server port and drive the mod twice.
-Get-CimInstance Win32_Process -Filter "Name like 'py%'" |
-    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($bridge) } |
+Get-CimInstance Win32_Process -Filter "Name = 'TswMp.Client.exe'" |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($run) } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-$python = Join-Path $root 'python\python.exe'
-if (!(Test-Path -LiteralPath $python)) { $python = (Get-Command py -ErrorAction SilentlyContinue).Source }
-if (!$python) { $python = 'python' }
-$linkArgs = @('-B', "`"$bridge`"", '--route', $Route)
+$linkArgs = @('--route', $Route, '--run', "`"$run`"")
 if ($server -eq 'host') {
-    $linkArgs += '--serve', '--min-switch-peers', $MinSwitchPeers
+    $linkArgs += '--serve', '--strict-auth', '--min-switch-peers', $MinSwitchPeers
+    if ($ServerSignals -and $Route -eq 'Osten') { $linkArgs += '--server-signals' }
 } else {
     $linkArgs += '--server', $server
 }
 if ($Record) { $linkArgs += '--record' }
-$link = Start-Process -FilePath $python -ArgumentList $linkArgs -PassThru
+if ($PassengerDoors -and $Route -eq 'Osten') { $linkArgs += '--passenger-doors' }
+$link = Start-Process -FilePath $client -ArgumentList $linkArgs -PassThru
 
 try {
     if (Get-Process TrainSimWorld -ErrorAction SilentlyContinue) {

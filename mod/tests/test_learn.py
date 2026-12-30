@@ -11,7 +11,8 @@ from urllib.parse import unquote
 
 import paths
 import learn
-from tswmp import cab
+
+CAB_FIELDS = paths.cab_fields()
 
 SAID = json.loads((Path(__file__).parent / 'data' / 'trains.json').read_text(encoding='utf-8'))
 BR146 = 'RVM_TTC_BR146_C'
@@ -87,10 +88,10 @@ class Game:
 class Groups(unittest.TestCase):
     def test_br146_has_every_control_of_the_hand_made_profile(self):
         groups = learn.sort_out('br146', said('br146'))['models'][BR146]
-        self.assertEqual(set(groups['shared']), set(cab.FIELDS[:cab.LOOSE]))
-        self.assertEqual(set(groups['driver']) - {'AFB_F', 'AFB_B'}, set(cab.FIELDS[cab.LOOSE:]))
+        self.assertEqual(set(groups['shared']), set(CAB_FIELDS[:paths.CAB_LOOSE]))
+        self.assertEqual(set(groups['driver']) - {'AFB_F', 'AFB_B'}, set(CAB_FIELDS[paths.CAB_LOOSE:]))
         self.assertEqual({part for part, what in groups['shared'].items() if what == 'door'},
-                         set(cab.FIELDS[:cab.DOORS]))
+                         set(CAB_FIELDS[:paths.CAB_DOORS]))
         self.assertEqual({part for part, what in groups['shared'].items() if what == 'spring'},
                          {'PassengerLights_F', 'PassengerLights_B'})
 

@@ -10,7 +10,11 @@ if not defined mode (
     pause
     exit /b 1
 )
-set "python=%~dp0..\mod\python\python.exe"
-if not exist "%python%" set "python=py"
-"%python%" -B "%~dp0..\mod\bridge\replay.py" %mode% @active
+set "client="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0..\mod\launcher\find-client.ps1"`) do set "client=%%I"
+if not defined client (
+    pause
+    exit /b 1
+)
+"%client%" replay %mode% @active --run "%~dp0..\mod\run"
 pause

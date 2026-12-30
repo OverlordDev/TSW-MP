@@ -4,6 +4,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/TswMp.Core/TswMp.Core.csproj" />
+    <ProjectReference Include="../../src/TswMp.Protocol/TswMp.Protocol.csproj" />
+    <ProjectReference Include="../../src/TswMp.Server/TswMp.Server.csproj" />
+    <ProjectReference Include="../../src/TswMp.Client/TswMp.Client.csproj" />
     <ProjectReference Include="../../samples/SpeedWatch/SpeedWatch.csproj" />
   </ItemGroup>
 </Project>

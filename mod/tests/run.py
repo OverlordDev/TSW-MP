@@ -1,9 +1,9 @@
-"""Every offline test of the mod. The game is not needed and is never touched.
+"""Tests of the part inside the game, the launcher and the train files. The game is not needed and is
+never touched. The bridge and the server are tested by core/check.ps1.
 
-  python mod/tests/run.py                      Python and launcher tests
+  python mod/tests/run.py                      launcher and train file tests
   python mod/tests/run.py --lua path/lua.exe   the Lua side too, needs Lua 5.4
-  python mod/tests/run.py --quick              without the drives that run in real time (minutes)
-  python mod/tests/run.py doors cab            only tests with these words in their names
+  python mod/tests/run.py kin cab              only tests with these words in their names
 """
 import argparse
 import os
@@ -16,10 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LUA = HERE.parent / 'lua'
-# Real-time drives, the longest first so that they do not end up waiting for each other.
-SLOW = ('test_bot', 'test_bridge --kinematic', 'test_bridge', 'test_doors', 'test_multi_bot --station',
-        'test_multi_bot', 'test_follower')
-NEEDS_LUA = ('test_late_join', 'test_multi_bot', 'test_train_moves')
+NEEDS_LUA = ('test_train_moves',)
 
 
 def jobs(lua):
@@ -30,8 +27,6 @@ def jobs(lua):
                 continue
             command += ['--lua', lua]
         yield path.stem, command
-        for option in {'test_bridge': ['--kinematic'], 'test_multi_bot': ['--station']}.get(path.stem, ()):
-            yield f'{path.stem} {option}', command + [option]
     if os.name == 'nt':
         yield 'test_start.ps1', ['powershell', '-NoProfile', '-ExecutionPolicy', 'RemoteSigned',
                                  '-File', str(HERE / 'test_start.ps1')]
@@ -61,12 +56,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('words', nargs='*')
     parser.add_argument('--lua')
-    parser.add_argument('--quick', action='store_true')
     args = parser.parse_args()
     lua = args.lua and str(Path(args.lua).resolve())
-    chosen = [(name, command) for name, command in jobs(lua)
-              if not (args.quick and name in SLOW) and (not args.words or any(word in name for word in args.words))]
-    chosen.sort(key=lambda job: (SLOW.index(job[0]) if job[0] in SLOW else len(SLOW), job[0]))
+    chosen = sorted((name, command) for name, command in jobs(lua)
+                    if not args.words or any(word in name for word in args.words))
     failed = []
     with ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
         for future in as_completed([pool.submit(run, *job) for job in chosen]):

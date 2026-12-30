@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../TswMp.Api/TswMp.Api.csproj" />
+  </ItemGroup>
+</Project>

@@ -54,7 +54,8 @@ sealed class ChatView : StackPanel {
     readonly TextBox field=new TextBox();
     readonly TextBlock prompt=new TextBlock(), counter=new TextBlock();
     readonly List<string> history=new List<string>();
-    int index=-1,self;
+    int index=-1;
+    uint self;
     string draft="";
     Run room;
     public bool Open {get;private set;}
@@ -113,7 +114,7 @@ sealed class ChatView : StackPanel {
         DockPanel.SetDock(counter,Dock.Right);
         grid.Children.Add(counter);
         var box=new Grid();
-        prompt.Text="Написать... (/me, /r)";
+        prompt.Text="Type a message... (/me, /r)";
         prompt.Foreground=Ink(0x5cffffff);
         prompt.VerticalAlignment=VerticalAlignment.Center;
         prompt.IsHitTestVisible=false;
@@ -236,17 +237,17 @@ sealed class ChatView : StackPanel {
         try {
             switch(p[0]) {
             case "S":
-                self=int.Parse(p[3]);
+                self=uint.Parse(p[3]);
                 if(self!=0) {
                     string label=Decode(p[4])+" · "+p[1]+"/"+p[2];
                     if(room==null)Add("S","",label);
                     else room.Text=label;
-                } else if(room!=null)room.Text=Decode(p[4])+" · нет связи";
+                } else if(room!=null)room.Text=Decode(p[4])+" · offline";
                 break;
             case "N":Add(p[1],"",Decode(p[2]));break;
-            case "J":Add("info","",Decode(p[2])+(p[3]=="1"?" подключился":" отключился"));break;
+            case "J":Add("info","",Decode(p[2])+(p[3]=="1"?" joined":" left"));break;
             case "A":case "R":case "M":
-                Add(p[0],Decode(p[2]),Decode(p[3]),p.Length>4?Decode(p[4]):"",int.Parse(p[1])==self);
+                Add(p[0],Decode(p[2]),Decode(p[3]),p.Length>4?Decode(p[4]):"",uint.Parse(p[1])==self);
                 break;
             }
         } catch(FormatException){} catch(IndexOutOfRangeException){} catch(OverflowException){}
@@ -257,12 +258,12 @@ sealed class ChatView : StackPanel {
         var view=new ChatView();
         view.Toggle(open);
         view.Add("S","","Rhein-Ruhr Osten · 3/8",when:"02:41");
-        view.Add("info","","max подключился",when:"02:42");
-        view.Add("R","max","выехал из Обербармена, иду 120","BR 422",when:"02:42");
-        view.Add("info","","стрелка #3A6BE9 → 0 (READY 2/2)",when:"02:43");
-        view.Add("M","player","привет",mine:true,when:"02:43");
-        view.Add("M","max","принято, 3 путь свободен",when:"02:44");
-        view.Add("A","player","включил прожектор и снял тормоз",when:"02:44");
+        view.Add("info","","max joined",when:"02:42");
+        view.Add("R","max","Leaving Oberbarmen at 120 km/h","BR 422",when:"02:42");
+        view.Add("info","","Switch #3A6BE9 → 0 (READY 2/2)",when:"02:43");
+        view.Add("M","player","Hi",mine:true,when:"02:43");
+        view.Add("M","max","Copy, platform 3 is clear",when:"02:44");
+        view.Add("A","player","turns on the headlights and releases the brakes",when:"02:44");
         view.Save(path);
     }
     void Save(string path) {
@@ -357,7 +358,7 @@ sealed class ChatHud : Window {
         try {output.WriteLine(line);} catch(IOException){}
     }
     ChatHud() {
-        Title="TSW | Чат";
+        Title="TSW | Chat";
         WindowStyle=WindowStyle.None;
         ResizeMode=ResizeMode.NoResize;
         ShowActivated=false;
@@ -413,7 +414,7 @@ sealed class ChatHud : Window {
             registered=RegisterHotKey(handle,6,0x4000,0x75);
             retry=registered?0:watch.ElapsedMilliseconds+2000;
             if(!registered && !failed){
-                Send("hud F6 unavailable");view.Add("warn","","F6 занята другой программой");
+                Send("hud F6 unavailable");view.Add("warn","","Another app is using F6");
             }
             failed=!registered;
         }

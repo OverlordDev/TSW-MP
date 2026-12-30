@@ -272,6 +272,19 @@ return function(mode, log)
 
         if stage == "home" then
             assert(menu.bReadyForLoad == false, "Home already loading")
+            -- Direct native map launch: bypass RouteSelectionMenu / GameplayChoice / OnFootMenu clicks.
+            -- Falls back to the legacy menu path if directload.lua or DLCManagementFunctionLibrary is unavailable.
+            local dl_dir = (TSWMP_SOURCE and TSWMP_SOURCE:match("^(.*[/\\])")) or ""
+            local ok_dl, dl = pcall(function() return assert(loadfile(dl_dir .. "directload.lua"))() end)
+            if ok_dl and dl and dl.launch_from_frontend then
+                local launched, info = dl.launch_from_frontend(c, dest, log)
+                if launched then
+                    move(c, "loading", "DIRECT " .. tostring(info))
+                    return
+                else
+                    note("directload fallback (" .. tostring(info) .. ")")
+                end
+            end
             if mode == "trainingcentre" then
                 click(c, "hub", "Training", menu.TrainingButton, TILE)
             else
