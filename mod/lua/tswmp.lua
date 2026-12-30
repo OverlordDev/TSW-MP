@@ -1017,9 +1017,12 @@ local cab_loaded, cab_why = pcall(function()
 end)
 if not cab_loaded then log("cab.lua not loaded: " .. tostring(cab_why)) end
 
--- The controls of any train that has a file in mod/trains.
+-- The controls of any train that has a file in mod/trains. Not published yet: without train.lua nothing changes.
 local train_loaded, train_why = pcall(function()
     local dir = TSWMP_SOURCE:match("^(.*[/\\])") or ""
+    local there = io.open(dir .. "train.lua")
+    if not there then return end
+    there:close()
     restore_train = assert(loadfile(dir .. "train.lua"))()(commands, {
         run = RUN, log = log, lookup = lookup, valid = valid, class_of = class_of, player_vehicle = player_vehicle,
         kin = kin, unsafe_set = unsafe_set, now = function() return native.ms() / 1000 end,

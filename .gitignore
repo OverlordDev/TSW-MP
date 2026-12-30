@@ -13,6 +13,13 @@ obj/
 *.log
 *.jsonl
 
+# Not published: the unfinished train builder and the tests of the mod
+/mod/bridge/
+/mod/trains/
+/mod/lua/train.lua
+/mod/tests/
+/docs/trains.md
+
 # This PC's settings
 /mod/server.txt
 /mod/nickname.txt

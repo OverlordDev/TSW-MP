@@ -10,7 +10,7 @@ $missing = @($built | Where-Object { !(Test-Path -LiteralPath (Join-Path $root $
 if ($missing) { throw ("Build these first, see docs\building.md:`n  " + ($missing -join "`n  ")) }
 
 $wanted = @('play.cmd', 'train.cmd', 'tools\bot.cmd', 'LICENSE', 'docs\playing.md', 'docs\playing_RU.md',
-    'mod\lua\*.lua', 'mod\launcher\*.ps1', 'mod\trains\*.json', 'mod\bridge\*.py', 'mod\native\LUA-LICENSE.txt',
+    'mod\lua\*.lua', 'mod\launcher\*.ps1', 'mod\native\LUA-LICENSE.txt',
     'mod\vendor\ue4ss\LICENSE', 'mod\vendor\ue4ss\UE4SS-settings.ini') + $built
 
 $dotnet = Get-Command -Name dotnet -CommandType Application -All -ErrorAction SilentlyContinue |
@@ -25,7 +25,9 @@ if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -F
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 
 foreach ($pattern in $wanted) {
-    $found = @(Get-ChildItem -Path (Join-Path $root $pattern) -File -ErrorAction SilentlyContinue)
+    # train.lua belongs to the unfinished train builder, which is not in the repository.
+    $found = @(Get-ChildItem -Path (Join-Path $root $pattern) -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne 'train.lua' })
     if (!$found) { throw "Nothing matches $pattern" }
     foreach ($file in $found) {
         $target = Join-Path $folder $file.FullName.Substring($root.Length + 1)

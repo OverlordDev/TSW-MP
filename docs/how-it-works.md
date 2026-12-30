@@ -30,8 +30,6 @@ A [dedicated server](../core/README.md#dedicated-server) can take the place of t
 
 **[mod/launcher](../mod/launcher)** installs the mod, starts the bridge and the game and removes the mod when the game closes. In the game folder it only touches its own files and checks their hashes first.
 
-**[mod/bridge](../mod/bridge)** holds the Python tools that [read a train into a file](trains.md).
-
 ## How a train is mirrored
 
 1. The driver's bridge sends the distance travelled, position and speed with the time of the measurement.

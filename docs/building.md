@@ -25,7 +25,7 @@ Started from the sources, `play.cmd` builds the bridge program into `core/artifa
 powershell -ExecutionPolicy RemoteSigned -File tools\package.ps1
 ```
 
-This writes `dist/TSW-MP.zip` with what a player needs except the .NET 8 Runtime, and Python for `train.cmd learn`. It stops if one of the parts above is missing. Every PC in a room needs the same package.
+This writes `dist/TSW-MP.zip` with what a player needs except the .NET 8 Runtime. It stops if one of the parts above is missing. Every PC in a room needs the same package.
 
 ## Tests
 
@@ -36,9 +36,3 @@ powershell -ExecutionPolicy RemoteSigned -File core\check.ps1
 ```
 
 This builds the C# solution and runs its tests and a sample. Some tests of the Osten route need data taken out of the game, in `mod/data`; it is not in the repository, so they are skipped.
-
-```powershell
-python -B mod\tests\run.py
-```
-
-This tests the launcher and the train files and needs Python 3.10 or newer. With `--lua path\lua.exe` (Lua 5.4) it also tests the part that runs inside the game.

@@ -112,7 +112,7 @@ Starting together, trains, chat and the bot are described in the [player guide](
 
 | Folder | Contents |
 |---|---|
-| [mod](mod) | The mod: the part inside the game, the launcher, the train files, tests |
+| [mod](mod) | The mod: the part inside the game and the launcher |
 | [core](core/README.md) | Server, module API, the bridge next to the game, samples |
 | [tools](tools) | Package for players, bot |
 | [docs](docs/README.md) | Playing, how it works, protocol, building, test results |
